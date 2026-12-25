@@ -1,0 +1,27 @@
+import { chromium } from 'playwright-core';
+const exe = 'C:/Users/wu153/AppData/Local/ms-playwright/chromium-1223/chrome-win64/chrome.exe';
+const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--mute-audio'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+const errs = []; const failed = [];
+page.on('pageerror', (e) => errs.push(e.message));
+page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+page.on('requestfailed', (r) => failed.push(r.url() + ' ' + r.failure()?.errorText));
+page.on('response', (r) => { if (r.status() >= 400) failed.push(r.status() + ' ' + r.url()); });
+await page.goto('https://tomahdhdbdkd123-art.github.io/?to=' + encodeURIComponent('小明') + '&from=' + encodeURIComponent('小吴'), { waitUntil: 'load', timeout: 60000 });
+await page.waitForFunction(() => document.querySelector('#loader')?.classList.contains('is-hidden'), null, { timeout: 90000 }).catch(() => errs.push('loader timeout'));
+await new Promise((r) => setTimeout(r, 1500));
+await page.screenshot({ path: 'shots/live-mobile-intro.png' });
+const intro = await page.evaluate(() => ({ sub: document.querySelector('#intro-sub').textContent, title: document.title, hasXmas: !!window.__xmas, btn: document.querySelector('#btn-enter').textContent.trim() }));
+// advance through the real flow on the live site
+await page.click('#btn-enter', { force: true });
+await page.waitForFunction(() => window.__xmas?.stage !== 'exterior', null, { timeout: 90000 });
+await page.waitForFunction(() => document.querySelector('#gate2')?.classList.contains('is-visible'), null, { timeout: 120000 });
+await page.screenshot({ path: 'shots/live-mobile-gate2.png' });
+await page.click('#btn-light', { force: true });
+await page.waitForFunction(() => document.querySelector('#after')?.classList.contains('is-visible'), null, { timeout: 120000 });
+await new Promise((r) => setTimeout(r, 2600));
+await page.screenshot({ path: 'shots/live-mobile-after.png' });
+const state = await page.evaluate(() => ({ stage: window.__xmas.stage, music: window.__xmas.audio.isMusicOn, to: document.querySelector('#greet-to').textContent, from: document.querySelector('#greet-from').textContent, lit: +window.__xmas.interior.state.lit.toFixed(2) }));
+console.log(JSON.stringify({ intro, state, errs, failed }, null, 2));
+await browser.close();
