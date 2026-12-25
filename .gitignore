@@ -1,0 +1,9 @@
+node_modules/
+shots/
+dist/
+docs/
+tools/
+assets/fonts/*.otf
+*.log
+.DS_Store
+Thumbs.db
